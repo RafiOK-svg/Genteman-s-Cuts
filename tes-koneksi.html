@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tes Koneksi Supabase</title>
+<style>body{font-family:system-ui,sans-serif;max-width:640px;margin:24px auto;padding:0 16px;background:#f6f6f6;color:#222}
+h2{margin-bottom:4px}.r{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid #ddd;border-radius:8px;padding:10px 12px;margin:8px 0}
+.b{font-weight:700;min-width:64px}.ok{color:#0a7d33}.no{color:#c62828}.w{color:#b26a00}small{color:#666;display:block}</style></head>
+<body><h2>Tes Koneksi Supabase</h2><small>Halaman ini hanya membaca data, tidak mengubah apa pun.</small><div id="o"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const SB_URL='https://nxujviydfjaypgodeyov.supabase.co', SB_KEY='sb_publishable_LjsDB31AbbYzFEiobWSoXQ_c8sxr4Eh';
+const o=document.getElementById('o');
+const show=(st,t,d)=>o.insertAdjacentHTML('beforeend',`<div class="r"><div class="b ${st}">${st=='ok'?'LULUS':st=='no'?'GAGAL':'CEK'}</div><div>${t}<small>${d||''}</small></div></div>`);
+(async()=>{
+ let sb;try{sb=supabase.createClient(SB_URL,SB_KEY)}catch(e){return show('no','Library Supabase gagal dimuat',String(e.message||e))}
+ const cnt=async(t,min,hint)=>{const{count,error}=await sb.from(t).select('*',{count:'exact',head:true});
+  if(error)return show('no',`Baca tabel ${t}`,error.message+' — '+hint);
+  show(count>=min?'ok':'w',`Baca tabel ${t}: ${count} baris`,count>=min?'Koneksi dan data awal OK.':'Tabel terbaca tapi isinya kurang; cek langkah 01 (data awal).')};
+ await cnt('services',6,'Pastikan 01-database-supabase.sql sudah dijalankan.');
+ await cnt('barbers',3,'Pastikan 01-database-supabase.sql sudah dijalankan.');
+ await cnt('app_settings',1,'Pastikan 01-database-supabase.sql sudah dijalankan.');
+ let r=await sb.rpc('get_busy_slots',{p_date:new Date().toISOString().slice(0,10)});
+ show(r.error?'no':'ok','Fungsi get_busy_slots',r.error?r.error.message:'Fungsi booking publik bisa dipanggil.');
+ r=await sb.rpc('get_booking_status',{p_query:'0'});
+ show(r.error?'no':'ok','Fungsi get_booking_status',r.error?r.error.message:'Cek status booking bisa dipanggil.');
+ r=await sb.rpc('is_admin');
+ show(r.error?'no':'ok','Fungsi is_admin',r.error?r.error.message:'Mengembalikan: '+r.data+' (false = benar, karena belum login).');
+ r=await sb.from('customers').select('*',{count:'exact',head:true});
+ if(r.error)show('ok','Keamanan: data pelanggan tertutup untuk publik','Ditolak server: '+r.error.message);
+ else show(r.count===0?'ok':'no','Keamanan: data pelanggan '+(r.count===0?'tertutup untuk publik (0 baris terlihat)':'TERBUKA untuk publik!'),r.count===0?'Sesuai rencana.':'Jalankan ulang bagian keamanan (RLS) di 01-database-supabase.sql.');
+ show('ok','Selesai','Kalau semua LULUS, aplikasi sudah benar-benar tersambung ke Supabase.');
+})();
+</script></body></html>
